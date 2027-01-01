@@ -40,7 +40,7 @@ button:hover{background:#edf2f8}button:disabled{opacity:.55;cursor:not-allowed}.
 </style>
 </head>
 <body>
-<header><div class="brand">MonApp <small>Laboratoire documentaire</small></div><div class="tag">RECETTE · V0.2</div></header>
+<header><div class="brand">MonApp <small>Laboratoire documentaire</small></div><div class="tag">RECETTE · V0.3</div></header>
 <main>
 <h1>Documents dynamiques</h1>
 <p class="lead">Tester la lecture en direct d’un dossier partagé de Nuage et visualiser le futur bloc MonApp.</p>
@@ -60,7 +60,12 @@ button:hover{background:#edf2f8}button:disabled{opacity:.55;cursor:not-allowed}.
 <p class="note">Télécharge l’index fictif, puis dépose-le à côté des trois PDF dans le dossier Nuage de test. L'index décrit la liste des fichiers ; une application comme HORIZON pourra ensuite le maintenir automatiquement.</p>
 <div class="actions"><button type="button" id="download-index">Télécharger l’index de test</button><button type="button" class="primary" id="read-index">Lire l’index du dossier</button></div>
 <div class="field"><label for="index-share">Lien de partage individuel de l’index (facultatif)</label><input id="index-share" type="url" autocomplete="off" spellcheck="false" placeholder="Uniquement si la lecture par le dossier échoue"></div>
-<p class="note">Si nécessaire, crée un lien de partage en lecture seule du seul fichier monapp-documents.json, puis colle-le ici et relis l’index. Le champ du dossier reste nécessaire pour ouvrir les PDF.</p>
+<p class="note">Si nécessaire, crée un lien de partage en lecture seule du seul fichier monapp-documents.json, puis colle-le ici et relis l’index. Le champ du dossier reste nécessaire pour ouvrir les PDF.</p><hr style="border:0;border-top:1px solid var(--line);margin:22px 0">
+<h2 class="section-title">Alternative · flux RSS MonApp</h2>
+<p class="note">MonApp lit déjà les flux RSS par l’intermédiaire de son service Nuage. Ce test prépare un flux des trois PDF fictifs, avec des liens vers le dossier de test ci-dessus.</p>
+<div class="actions"><button type="button" class="primary" id="download-rss">Télécharger le flux RSS de test</button></div>
+<p class="note">Dépose le fichier monapp-documents.xml dans le dossier fictif, partage ce seul fichier en lecture seule, puis utilise son lien de téléchargement dans un bloc Feed RSS de MonApp de test. Le fichier contient les liens des PDF du dossier de test ; il ne faut pas utiliser des documents internes.</p>
+<div id="rss-status" class="status empty" role="status" aria-live="polite"></div>
 </div>
 <div class="card">
 <h2>Présentation du bloc</h2>
@@ -273,6 +278,31 @@ async function readIndex(){
   status("Index non lu.\n"+diagnostics.join("\n")+(fileCfg?"":"\nSi le fichier a bien été déposé, teste son lien de partage individuel."),"error");
  }finally{clearTimeout(timer);if(seq===serial){controller=null;busy(false)}}
 }
+
+const RSS_NAME="monapp-documents.xml";
+function xmlEscape(value){
+ return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"}[c]))
+}
+function buildTestRss(cfg){
+ const escape=xmlEscape;
+ const entries=demoDocuments.map(d=>{
+  const href=folderDownload(cfg,d.name).href;
+  return "<item><title>"+escape(d.name.replace(/\.pdf$/i,""))+"</title><link>"+escape(href)+"</link><description>Document PDF fictif de recette MonApp.</description><guid isPermaLink=\"true\">"+escape(href)+"</guid><pubDate>"+new Date(d.stamp).toUTCString()+"</pubDate></item>";
+ });
+ return '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Documents de démonstration</title><link>'+escape(cfg.share.href)+'</link><description>Flux de test documentaire MonApp, sans donnée réelle.</description><language>fr</language>'+entries.join("\n")+"</channel></rss>\n"
+}
+function downloadTestRss(){
+ const el=$("rss-status");el.className="status";
+ try{
+  const cfg=parseShare($("share").value);
+  const blob=new Blob([buildTestRss(cfg)],{type:"application/rss+xml;charset=utf-8"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download=RSS_NAME;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+  el.textContent="Flux RSS de test préparé. Dépose-le dans le dossier fictif et partage ce fichier en lecture seule. Aucun envoi depuis le laboratoire."
+ }catch(e){el.className="status error";el.textContent=e.message}
+}
+$("download-rss").addEventListener("click",downloadTestRss);
+
 $("download-index").addEventListener("click",downloadTestIndex);
 $("read-index").addEventListener("click",readIndex);
 $("index-share").addEventListener("input",()=>{if(mode!=="demo"||controller)reset()});

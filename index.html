@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://*.apps.education.fr; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>MonApp — Laboratoire documentaire</title>
+<style>
+:root{color-scheme:light;--text:#20283a;--muted:#647080;--line:#dfe4ea;--bg:#f4f6fa;--violet:#482080;--blue:#244c83;--gold:#8b6326;--teal:#176d64;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line);padding:16px clamp(18px,4vw,48px);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-size:23px;font-weight:800;letter-spacing:-.7px;color:var(--violet)}.brand small{display:block;color:var(--muted);font-size:13px;font-weight:400;letter-spacing:0}
+.tag{color:var(--blue);font-size:12px;font-weight:700;background:#edf2f8;padding:7px 12px;border-radius:20px;white-space:nowrap}
+main{width:min(1180px,100%);margin:auto;padding:32px 22px 48px}
+h1{font-size:clamp(25px,3vw,34px);line-height:1.13;color:var(--violet);margin:0 0 8px}h2{font-size:19px;margin:0 0 12px}p{margin:0 0 12px}.lead{color:var(--muted);margin-bottom:26px}
+.layout{display:grid;grid-template-columns: minmax(0,1.05fr) minmax(0,.95fr);align-items:start;gap:22px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 2px 6px #20283a07;min-width:0}
+.card+ .card{margin-top:16px}.section-title{color:var(--teal);display:flex;align-items:center;gap:9px}
+.field{display:grid;gap:6px;margin:14px 0}label{font-weight:650;font-size:14px}input,select{width:100%;font:inherit;border:1px solid #bec9d5;border-radius:9px;padding:11px 12px;background:#fff;color:var(--text)}
+input:focus,select:focus,button:focus-visible,a:focus-visible{outline:3px solid #b6d5f3;outline-offset:2px}
+button{border:1px solid var(--line);background:#fff;color:var(--blue);border-radius:10px;padding:10px 15px;font:inherit;font-weight:650;cursor:pointer;min-height:44px}
+button:hover{background:#edf2f8}button:disabled{opacity:.55;cursor:not-allowed}.primary{background:var(--teal);color:white;border-color:var(--teal)}.primary:hover{background:#0f524b}
+.actions{display:flex;flex-wrap:wrap;gap:9px;align-items:center}.note{font-size:13px;color:var(--muted)}
+.status{padding:12px 14px;border:1px solid #c9ded8;border-radius:9px;color:#245b51;background:#eaf5f1;margin:14px 0 0;overflow-wrap:anywhere;white-space:pre-line}
+.status.error{background:#fff0ed;color:#9e342b;border-color:#f0cbc3}.status.wait{background:#f1f3f6;color:#526174;border-color:var(--line)}
+.status.empty{display:none}.warn{background:#fff9ed;border-left:3px solid #a87a31;padding:10px 12px;color:#725322;font-size:13px;border-radius:6px}
+.preview-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.preview-head h2{color:var(--blue);margin:0}.preview{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.preview-top{padding:22px 19px;background:#edf1f7;border-bottom:1px solid #dfe4ea}
+.preview-top h3{margin:0;font-size:18px;color:var(--blue)}.preview-top small{color:var(--muted)}
+.paper{padding:18px}.block-title{display:flex;align-items:center;gap:10px;color:var(--gold);font-size:21px;font-weight:750;margin:0 0 8px;overflow-wrap:anywhere}
+.block-title span{display:inline-grid;place-items:center;flex:none;width:38px;height:38px;background:#f4ead8;border-radius:10px;font-size:21px}
+.list{list-style:none;padding:0;margin:8px 0 0}.entry{display:flex;align-items:center;gap:12px;padding:15px 0;border-top:1px solid var(--line)}
+.pdf-icon{display:grid;place-items:center;background:#f4ebdc;border-radius:9px;width:40px;height:45px;color:#78551f;font-size:12px;font-weight:800;flex:none}
+.file-main{flex:1;min-width:0}.file-name{font-weight:650;line-height:1.3;overflow-wrap:anywhere}.meta{font-size:12px;color:var(--muted);margin:4px 0 0}
+.file-link{font-size:13px;font-weight:700;color:var(--blue);text-decoration:none;padding:7px 10px;border:1px solid var(--line);border-radius:8px;white-space:nowrap}.file-link:hover{background:#edf2f8}
+.empty-state{color:var(--muted);padding:20px 0;text-align:center}.count{font-size:13px;color:var(--muted)}
+.foot{font-size:12px;color:var(--muted);margin-top:14px}strong{font-weight:700}
+@media(max-width:780px){main{padding:22px 14px 36px}.layout{grid-template-columns:1fr;gap:18px}.card{padding:18px}.tag{padding:6px 9px}header{padding:14px}.paper{padding:15px}}
+</style>
+</head>
+<body>
+<header><div class="brand">MonApp <small>Laboratoire documentaire</small></div><div class="tag">RECETTE · V0.1</div></header>
+<main>
+<h1>Documents dynamiques</h1>
+<p class="lead">Tester la lecture en direct d’un dossier partagé de Nuage et visualiser le futur bloc MonApp.</p>
+<div class="layout">
+<section aria-label="Configuration">
+<div class="card">
+<h2 class="section-title">Source des documents</h2>
+<p class="warn">Utiliser exclusivement un dossier de test avec des PDF fictifs, partagé en lecture seule et sans mot de passe. Ne jamais utiliser un dossier réel de l’établissement.</p>
+<form id="source-form">
+<div class="field"><label for="share">Lien de partage Nuage</label><input id="share" type="url" autocomplete="off" spellcheck="false" placeholder="https://nuageXX.apps.education.fr/s/…" aria-describedby="privacy"></div>
+<p class="note" id="privacy">Le lien est utilisé uniquement dans ce navigateur pour contacter Nuage. Il n’est ni enregistré dans GitHub, ni conservé par cette page. Aucun identifiant ou mot de passe d’application demandé.</p>
+<div class="actions"><button type="submit" class="primary" id="test">Lire le dossier de test</button><button type="button" id="demo">Voir la démonstration</button><button type="button" id="clear">Effacer le lien</button></div>
+</form>
+<div id="status" role="status" aria-live="polite" class="status"></div>
+</div>
+<div class="card">
+<h2>Présentation du bloc</h2>
+<div class="field"><label for="title">Titre</label><input id="title" value="Lettres d’information" maxlength="70"></div>
+<div class="field"><label for="order">Ordre des documents</label><select id="order"><option value="recent">Plus récent en premier (modification)</option><option value="name">Par nom (A à Z)</option></select></div>
+<div class="field"><label for="max">Nombre de documents</label><select id="max"><option value="0">Tous</option><option value="3">3</option><option value="5">5</option><option value="10">10</option></select></div>
+<p class="note">Première version : uniquement les fichiers PDF au premier niveau, sans sous-dossiers. Aucune écriture sur Nuage.</p>
+</div>
+</section>
+<section aria-label="Aperçu">
+<div class="preview-head"><h2>Aperçu MonApp</h2><button id="refresh" type="button">Actualiser</button></div>
+<div class="preview">
+<div class="preview-top"><h3>Collège de démonstration</h3><small id="source-label">Documents fictifs · Mode démonstration</small></div>
+<div class="paper">
+<h3 class="block-title"><span aria-hidden="true">▤</span><strong id="block-title">Lettres d’information</strong></h3>
+<div id="count" class="count"></div>
+<ul id="list" class="list"></ul>
+<div id="empty" class="empty-state" hidden>Aucun document à afficher.</div>
+</div>
+</div>
+<p class="foot">Le laboratoire ne modifie aucun fichier ni réglage de partage. Les PDF téléchargés proviennent directement de Nuage ou de la démonstration locale.</p>
+</section>
+</div>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const HOST=/^nuage(?:[0-9]{1,3})?\.apps\.education\.fr$/i;
+const MAX_XML=2*1024*1024;
+const demoDocuments=[
+ {name:"Lettre n°3 – semaine du 14-12-2026.pdf",stamp:Date.parse("2026-12-14T08:00:00Z"),size:null,demo:3},
+ {name:"Lettre n°2 – semaine du 07-12-2026.pdf",stamp:Date.parse("2026-12-07T08:00:00Z"),size:null,demo:2},
+ {name:"Lettre n°1 – semaine du 30-11-2026.pdf",stamp:Date.parse("2026-11-30T08:00:00Z"),size:null,demo:1}
+];
+let mode="demo",items=demoDocuments.slice(),active=null,controller=null,serial=0;
+function parseShare(value){
+ let u;
+ try{u=new URL(value.trim())}catch{throw new Error("Colle le lien HTTPS de partage du dossier Nuage.")}
+ if(u.protocol!=="https:"||!HOST.test(u.hostname)||u.username||u.password||u.port)throw new Error("Seuls les liens HTTPS des serveurs Nuage d’Apps Éducation sont acceptés.");
+ const m=/^\/(?:index\.php\/)?s\/([A-Za-z0-9_-]{8,128})\/?$/.exec(u.pathname);
+ if(!m)throw new Error("Il faut un lien de partage du dossier (/s/…), pas son adresse WebDAV privée.");
+ const root=new URL("/public.php/dav/files/"+encodeURIComponent(m[1])+"/",u.origin);
+ return {root,origin:u.origin}
+}
+function davTag(node,local){return Array.from(node.children).find(el=>el.namespaceURI==="DAV:"&&el.localName===local)}
+function parseDav(xml,root){
+ if(xml.length>MAX_XML)throw new Error("Réponse trop volumineuse pour le laboratoire.");
+ const doc=new DOMParser().parseFromString(xml,"application/xml");
+ if(doc.querySelector("parsererror")||doc.doctype||doc.documentElement.namespaceURI!=="DAV:"||doc.documentElement.localName!=="multistatus")throw new Error("La réponse n’est pas un inventaire WebDAV valide.");
+ let folderSeen=false;const rows=new Map();
+ const rootPath=decodeURIComponent(root.pathname).replace(/\/$/,"");
+ for(const res of [...doc.documentElement.children].filter(x=>x.namespaceURI==="DAV:"&&x.localName==="response")){
+  const href=davTag(res,"href")?.textContent?.trim();if(!href)continue;
+  let u,path;try{u=new URL(href,root);path=decodeURIComponent(u.pathname)}catch{continue}
+  if(u.origin!==root.origin||u.username||u.password||u.search||u.hash)continue;
+  const props=[...res.children].filter(x=>x.namespaceURI==="DAV:"&&x.localName==="propstat"&&/\s200(?:\s|$)/.test(davTag(x,"status")?.textContent||""))
+    .map(x=>davTag(x,"prop")).filter(Boolean);
+  const prop=name=>props.map(x=>davTag(x,name)).find(Boolean);
+  const type=prop("resourcetype");if(!type)continue;
+  const directory=!!davTag(type,"collection");
+  if(path.replace(/\/$/,"")===rootPath){if(directory)folderSeen=true;continue}
+  if(!path.startsWith(rootPath+"/"))continue;
+  const name=path.slice(rootPath.length+1);
+  if(directory||!name||name.includes("/")||name.includes("\\")||/[\x00-\x1f\x7f]/.test(name)||!/\.pdf$/i.test(name))continue;
+  const t=Date.parse(prop("getlastmodified")?.textContent||"");
+  const sizeText=prop("getcontentlength")?.textContent||"";
+  const size=/^[0-9]+$/.test(sizeText)&&Number.isSafeInteger(Number(sizeText))?Number(sizeText):null;
+  rows.set(name,{name,stamp:Number.isFinite(t)?t:null,size,url:new URL(encodeURIComponent(name),root).href});
+ }
+ if(!folderSeen)throw new Error("Le dossier racine n’a pas été confirmé par Nuage : vérifier que le lien partage un dossier, pas un fichier.");
+ return [...rows.values()]
+}
+function status(message,kind=""){const el=$("status");el.className="status "+(kind||(!message?"empty":""));el.textContent=message}
+const df=new Intl.DateTimeFormat("fr-FR",{day:"numeric",month:"short",year:"numeric"});
+function sizeText(n){return n===null?"":n>=1048576?(n/1048576).toFixed(1).replace(".",",")+" Mo":Math.max(1,Math.round(n/1024))+" Ko"}
+function demoPdf(number){
+ // PDF ASCII de démonstration, sans information réelle, créé localement.
+ const stream="BT /F1 23 Tf 60 760 Td (Lettre fictive "+number+") Tj 0 -45 Td /F1 13 Tf (MonApp - document de test uniquement.) Tj ET\n";
+ const objs=["<< /Type /Catalog /Pages 2 0 R >>","<< /Type /Pages /Kids [3 0 R] /Count 1 >>","<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>","<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>","<< /Length "+stream.length+" >>\nstream\n"+stream+"endstream"];
+ let out="%PDF-1.4\n",offset=[0];objs.forEach((v,i)=>{offset.push(out.length);out+=(i+1)+" 0 obj\n"+v+"\nendobj\n"});
+ const x=out.length;out+="xref\n0 6\n0000000000 65535 f \n"+offset.slice(1).map(n=>String(n).padStart(10,"0")+" 00000 n \n").join("")+"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n"+x+"\n%%EOF\n";
+ return new Blob([out],{type:"application/pdf"})
+}
+function downloadDemo(item){
+ const url=URL.createObjectURL(demoPdf(item.demo));const a=document.createElement("a");
+ a.href=url;a.download=item.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+function make(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el}
+function render(){
+ $("block-title").textContent=$("title").value.trim()||"Documents";
+ $("source-label").textContent=mode==="demo"?"Documents fictifs · Mode démonstration":mode==="live"?"Nuage · Lecture directe":"En attente d’une lecture du dossier";
+ const order=$("order").value,limit=Number($("max").value);
+ const sorted=items.slice().sort((a,b)=>order==="recent"?((b.stamp??-Infinity)-(a.stamp??-Infinity)||a.name.localeCompare(b.name,"fr",{numeric:true})):a.name.localeCompare(b.name,"fr",{numeric:true}));
+ const visible=limit?sorted.slice(0,limit):sorted;
+ $("count").textContent=items.length+" document"+(items.length!==1?"s":"")+" PDF"+(visible.length<items.length?" · "+visible.length+" affichés":"");
+ $("empty").hidden=visible.length>0;
+ const list=$("list");list.replaceChildren();
+ for(const item of visible){
+  const li=make("li","entry"),icon=make("span","pdf-icon","PDF");icon.setAttribute("aria-hidden","true");li.append(icon);
+  const main=make("div","file-main"),name=make("div","file-name",item.name),detail=make("div","meta",[item.stamp!==null?df.format(new Date(item.stamp)):"Date inconnue",sizeText(item.size)].filter(Boolean).join(" · "));
+  main.append(name,detail);li.append(main);
+  if(item.demo){
+   const b=make("button","file-link","PDF ↓");b.type="button";b.setAttribute("aria-label","Télécharger "+item.name);b.onclick=()=>downloadDemo(item);li.append(b);
+  }else{
+   const a=make("a","file-link","Ouvrir ↗");a.href=item.url;a.target="_blank";a.rel="noopener noreferrer";a.setAttribute("aria-label","Ouvrir "+item.name);li.append(a);
+  }
+  list.append(li)
+ }
+}
+function busy(value){$("test").disabled=value;$("refresh").disabled=value}
+function stop(){serial++;controller?.abort();controller=null;busy(false)}
+function showDemo(){
+ stop();active=null;mode="demo";items=demoDocuments.slice();render();status("Démonstration locale : 3 lettres fictives. Aucun accès à Nuage.")
+}
+function reset(){
+ stop();active=null;mode="idle";items=[];render();status("Colle un lien de partage du dossier de test pour commencer.","wait")
+}
+async function readFolder(){
+ stop();const seq=serial;mode="idle";items=[];active=null;render();
+ let cfg;
+ try{cfg=parseShare($("share").value)}catch(e){status(e.message,"error");return}
+ const abort=new AbortController();controller=abort;const timer=setTimeout(()=>abort.abort(),15000);
+ busy(true);status("Lecture du dossier partagé… (PROPFIND, profondeur 1)","wait");
+ try{
+  const r=await fetch(cfg.root,{method:"PROPFIND",mode:"cors",credentials:"omit",redirect:"error",cache:"no-store",referrerPolicy:"no-referrer",signal:abort.signal,headers:{"Depth":"1","Content-Type":"application/xml; charset=utf-8","X-Requested-With":"XMLHttpRequest"},body:'<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:getlastmodified/><d:getcontentlength/></d:prop></d:propfind>'});
+  if(seq!==serial)return;
+  if(r.status!==207){
+   const reason=r.status===401||r.status===403?"Accès refusé : vérifier le partage en lecture seule, sans mot de passe.":r.status===404?"Point WebDAV public introuvable sur ce serveur.":"Le serveur n’a pas renvoyé un inventaire.";
+   throw new Error("HTTP "+r.status+" · "+reason)
+  }
+  if(Number(r.headers.get("content-length"))>MAX_XML)throw new Error("Réponse trop volumineuse.");
+  const found=parseDav(await r.text(),cfg.root);
+  if(seq!==serial)return;
+  active=cfg;mode="live";items=found;render();
+  status("Lecture directe réussie · "+found.length+" PDF dans le dossier. Aucun fichier modifié.")
+ }catch(e){
+  if(seq!==serial)return;
+  active=null;mode="idle";items=[];render();
+  if(e.name==="AbortError")status("Délai de lecture dépassé. Le résultat ne permet pas de confirmer l’accès direct.","error");
+  else if(e instanceof TypeError)status("Le navigateur n’a pas pu lire Nuage. Causes possibles : restriction CORS, redirection, panne réseau ou accès public WebDAV indisponible. Ce résultat ne confirme pas une erreur du lien. Aucune modification du dossier.","error");
+  else status(e.message,"error")
+ }finally{clearTimeout(timer);if(seq===serial){controller=null;busy(false)}}
+}
+$("source-form").addEventListener("submit",e=>{e.preventDefault();readFolder()});
+$("demo").addEventListener("click",showDemo);
+$("clear").addEventListener("click",()=>{$("share").value="";reset();$("share").focus()});
+$("share").addEventListener("input",()=>{if(mode!=="demo"||controller)reset()});
+$("refresh").addEventListener("click",()=>{if(mode==="demo")showDemo();else readFolder()});
+for(const key of ["title","order","max"])$(key).addEventListener("input",render);
+showDemo();
+</script>
+</body>
+</html>

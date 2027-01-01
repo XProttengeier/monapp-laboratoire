@@ -40,7 +40,7 @@ button:hover{background:#edf2f8}button:disabled{opacity:.55;cursor:not-allowed}.
 </style>
 </head>
 <body>
-<header><div class="brand">MonApp <small>Laboratoire documentaire</small></div><div class="tag">RECETTE · V0.1</div></header>
+<header><div class="brand">MonApp <small>Laboratoire documentaire</small></div><div class="tag">RECETTE · V0.2</div></header>
 <main>
 <h1>Documents dynamiques</h1>
 <p class="lead">Tester la lecture en direct d’un dossier partagé de Nuage et visualiser le futur bloc MonApp.</p>
@@ -55,6 +55,12 @@ button:hover{background:#edf2f8}button:disabled{opacity:.55;cursor:not-allowed}.
 <div class="actions"><button type="submit" class="primary" id="test">Lire le dossier de test</button><button type="button" id="demo">Voir la démonstration</button><button type="button" id="clear">Effacer le lien</button></div>
 </form>
 <div id="status" role="status" aria-live="polite" class="status"></div>
+<hr style="border:0;border-top:1px solid var(--line);margin:22px 0">
+<h2 class="section-title">Alternative · lecture d’un index</h2>
+<p class="note">Télécharge l’index fictif, puis dépose-le à côté des trois PDF dans le dossier Nuage de test. L'index décrit la liste des fichiers ; une application comme HORIZON pourra ensuite le maintenir automatiquement.</p>
+<div class="actions"><button type="button" id="download-index">Télécharger l’index de test</button><button type="button" class="primary" id="read-index">Lire l’index du dossier</button></div>
+<div class="field"><label for="index-share">Lien de partage individuel de l’index (facultatif)</label><input id="index-share" type="url" autocomplete="off" spellcheck="false" placeholder="Uniquement si la lecture par le dossier échoue"></div>
+<p class="note">Si nécessaire, crée un lien de partage en lecture seule du seul fichier monapp-documents.json, puis colle-le ici et relis l’index. Le champ du dossier reste nécessaire pour ouvrir les PDF.</p>
 </div>
 <div class="card">
 <h2>Présentation du bloc</h2>
@@ -97,7 +103,7 @@ function parseShare(value){
  const m=/^\/(?:index\.php\/)?s\/([A-Za-z0-9_-]{8,128})\/?$/.exec(u.pathname);
  if(!m)throw new Error("Il faut un lien de partage du dossier (/s/…), pas son adresse WebDAV privée.");
  const root=new URL("/public.php/dav/files/"+encodeURIComponent(m[1])+"/",u.origin);
- return {root,origin:u.origin}
+ return {root,origin:u.origin,share:new URL("/index.php/s/"+encodeURIComponent(m[1])+"/",u.origin)}
 }
 function davTag(node,local){return Array.from(node.children).find(el=>el.namespaceURI==="DAV:"&&el.localName===local)}
 function parseDav(xml,root){
@@ -145,7 +151,7 @@ function downloadDemo(item){
 function make(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el}
 function render(){
  $("block-title").textContent=$("title").value.trim()||"Documents";
- $("source-label").textContent=mode==="demo"?"Documents fictifs · Mode démonstration":mode==="live"?"Nuage · Lecture directe":"En attente d’une lecture du dossier";
+ $("source-label").textContent=mode==="demo"?"Documents fictifs · Mode démonstration":mode==="live"?"Nuage · Lecture directe":mode==="index"?"Nuage · Lecture de l’index":"En attente d’une lecture du dossier";
  const order=$("order").value,limit=Number($("max").value);
  const sorted=items.slice().sort((a,b)=>order==="recent"?((b.stamp??-Infinity)-(a.stamp??-Infinity)||a.name.localeCompare(b.name,"fr",{numeric:true})):a.name.localeCompare(b.name,"fr",{numeric:true}));
  const visible=limit?sorted.slice(0,limit):sorted;
@@ -164,7 +170,7 @@ function render(){
   list.append(li)
  }
 }
-function busy(value){$("test").disabled=value;$("refresh").disabled=value}
+function busy(value){$("test").disabled=value;$("refresh").disabled=value;$("read-index").disabled=value}
 function stop(){serial++;controller?.abort();controller=null;busy(false)}
 function showDemo(){
  stop();active=null;mode="demo";items=demoDocuments.slice();render();status("Démonstration locale : 3 lettres fictives. Aucun accès à Nuage.")
@@ -198,11 +204,84 @@ async function readFolder(){
   else status(e.message,"error")
  }finally{clearTimeout(timer);if(seq===serial){controller=null;busy(false)}}
 }
+
+const INDEX_NAME="monapp-documents.json";
+function folderDownload(cfg,name){
+ const u=new URL("download",cfg.share);
+ u.searchParams.set("path","/");u.searchParams.set("files",name);
+ return u
+}
+function parseIndex(raw,cfg){
+ if(raw.length>MAX_XML)throw new Error("Index trop volumineux.");
+ let data;try{data=JSON.parse(raw)}catch{throw new Error("La réponse n’est pas un JSON valide.")}
+ if(!data||data.format!=="monapp-documents-v1"||!Array.isArray(data.documents)||data.documents.length>500)throw new Error("Format de l’index non reconnu.");
+ const seen=new Set(),rows=[];
+ for(const item of data.documents){
+  if(!item||typeof item.name!=="string"||!item.name||item.name.length>240||/[\/\\\x00-\x1f\x7f]/.test(item.name)||! /\.pdf$/i.test(item.name)||seen.has(item.name))throw new Error("Nom de PDF invalide, hors dossier ou en double dans l’index.");
+  let stamp=null;
+  if(item.date!==undefined&&item.date!==null){
+   if(typeof item.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(item.date))throw new Error("Date de document invalide.");
+   stamp=Date.parse(item.date+"T12:00:00Z");
+   if(!Number.isFinite(stamp)||new Date(stamp).toISOString().slice(0,10)!==item.date)throw new Error("Date de document invalide.");
+  }
+  seen.add(item.name);
+  rows.push({name:item.name,stamp,size:null,url:folderDownload(cfg,item.name).href});
+ }
+ return rows
+}
+function downloadTestIndex(){
+ const data={format:"monapp-documents-v1",documents:demoDocuments.map(d=>({name:d.name,date:new Date(d.stamp).toISOString().slice(0,10)}))};
+ const blob=new Blob([JSON.stringify(data,null,2)+"\n"],{type:"application/json"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download=INDEX_NAME;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)
+}
+async function readIndex(){
+ stop();const seq=serial;mode="idle";items=[];active=null;render();
+ let cfg,fileCfg;
+ try{
+  cfg=parseShare($("share").value);
+  if($("index-share").value.trim()){
+   fileCfg=parseShare($("index-share").value);
+   if(fileCfg.origin!==cfg.origin)throw new Error("Le lien du fichier index doit être sur le même serveur Nuage que le dossier.");
+  }
+ }catch(e){status(e.message,"error");return}
+ const abort=new AbortController();controller=abort;const timer=setTimeout(()=>abort.abort(),20000);
+ const candidates=fileCfg?[["Lien individuel",new URL("download",fileCfg.share)]]:
+  [["Téléchargement depuis le dossier",folderDownload(cfg,INDEX_NAME)],["WebDAV public (GET)",new URL(INDEX_NAME,cfg.root)]];
+ const diagnostics=[];
+ busy(true);status("Lecture de l’index de test par GET, sans en-tête d’authentification…","wait");
+ try{
+  for(const [label,url] of candidates){
+   if(abort.signal.aborted||seq!==serial)break;
+   try{
+    const response=await fetch(url,{method:"GET",mode:"cors",credentials:"omit",redirect:"follow",referrerPolicy:"no-referrer",cache:"no-store",signal:abort.signal});
+    if(seq!==serial)return;
+    if(response.url&&new URL(response.url).origin!==cfg.origin)throw new Error("redirection hors du serveur Nuage d’origine");
+    if(!response.ok)throw new Error("HTTP "+response.status);
+    if(Number(response.headers.get("content-length"))>MAX_XML)throw new Error("index trop volumineux");
+    const rows=parseIndex(await response.text(),cfg);
+    if(seq!==serial)return;
+    active=cfg;mode="index";items=rows;render();
+    status("Lecture de l’index réussie · "+label+" · "+rows.length+" PDF répertoriés. Vérifier maintenant l’ouverture d’un PDF. Aucun fichier modifié.");
+    return;
+   }catch(e){
+    if(seq!==serial)return;
+    diagnostics.push(label+" : "+(e.name==="AbortError"?"délai dépassé":e instanceof TypeError?"accès navigateur bloqué ou réseau indisponible":e.message));
+   }
+  }
+  if(seq!==serial)return;
+  status("Index non lu.\n"+diagnostics.join("\n")+(fileCfg?"":"\nSi le fichier a bien été déposé, teste son lien de partage individuel."),"error");
+ }finally{clearTimeout(timer);if(seq===serial){controller=null;busy(false)}}
+}
+$("download-index").addEventListener("click",downloadTestIndex);
+$("read-index").addEventListener("click",readIndex);
+$("index-share").addEventListener("input",()=>{if(mode!=="demo"||controller)reset()});
+
 $("source-form").addEventListener("submit",e=>{e.preventDefault();readFolder()});
 $("demo").addEventListener("click",showDemo);
-$("clear").addEventListener("click",()=>{$("share").value="";reset();$("share").focus()});
+$("clear").addEventListener("click",()=>{$("share").value="";$("index-share").value="";reset();$("share").focus()});
 $("share").addEventListener("input",()=>{if(mode!=="demo"||controller)reset()});
-$("refresh").addEventListener("click",()=>{if(mode==="demo")showDemo();else readFolder()});
+$("refresh").addEventListener("click",()=>{if(mode==="demo")showDemo();else if(mode==="index")readIndex();else readFolder()});
 for(const key of ["title","order","max"])$(key).addEventListener("input",render);
 showDemo();
 </script>

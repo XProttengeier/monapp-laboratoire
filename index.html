@@ -40,7 +40,7 @@ button:hover{background:#edf2f8}button:disabled{opacity:.55;cursor:not-allowed}.
 </style>
 </head>
 <body>
-<header><div class="brand">MonApp <small>Laboratoire documentaire</small></div><div class="tag">RECETTE · V0.3</div></header>
+<header><div class="brand">MonApp <small>Laboratoire documentaire</small></div><div class="tag">RECETTE · V0.4</div></header>
 <main>
 <h1>Documents dynamiques</h1>
 <p class="lead">Tester la lecture en direct d’un dossier partagé de Nuage et visualiser le futur bloc MonApp.</p>
@@ -65,7 +65,8 @@ button:hover{background:#edf2f8}button:disabled{opacity:.55;cursor:not-allowed}.
 <p class="note">MonApp lit déjà les flux RSS par l’intermédiaire de son service Nuage. Ce test prépare un flux des trois PDF fictifs, avec des liens vers le dossier de test ci-dessus.</p>
 <div class="actions"><button type="button" class="primary" id="download-rss">Télécharger le flux RSS de test</button></div>
 <p class="note">Dépose le fichier monapp-documents.xml dans le dossier fictif, partage ce seul fichier en lecture seule, puis utilise son lien de téléchargement dans un bloc Feed RSS de MonApp de test. Le fichier contient les liens des PDF du dossier de test ; il ne faut pas utiliser des documents internes.</p>
-<div id="rss-status" class="status empty" role="status" aria-live="polite"></div>
+<div class="field"><label>Recette de mise à jour</label><p class="note">Dépose la quatrième lettre fictive sur Nuage, puis remplace le flux XML existant avec le fichier actualisé. Conserve le lien de partage du flux : ne supprime pas le fichier partagé.</p>
+<div class="actions"><button type="button" id="download-fourth">Télécharger la lettre n°4</button><button type="button" class="primary" id="update-rss">Télécharger le flux actualisé (4 lettres)</button></div></div><div id="rss-status" class="status empty" role="status" aria-live="polite"></div>
 </div>
 <div class="card">
 <h2>Présentation du bloc</h2>
@@ -280,28 +281,31 @@ async function readIndex(){
 }
 
 const RSS_NAME="monapp-documents.xml";
+const fourthDocument={name:"Lettre n°4 – semaine du 21-12-2026.pdf",stamp:Date.parse("2026-12-21T08:00:00Z"),size:null,demo:4};
 function xmlEscape(value){
  return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"}[c]))
 }
-function buildTestRss(cfg){
+function buildTestRss(cfg,documents=demoDocuments){
  const escape=xmlEscape;
- const entries=demoDocuments.map(d=>{
+ const entries=documents.map(d=>{
   const href=folderDownload(cfg,d.name).href;
   return "<item><title>"+escape(d.name.replace(/\.pdf$/i,""))+"</title><link>"+escape(href)+"</link><description>Document PDF fictif de recette MonApp.</description><guid isPermaLink=\"true\">"+escape(href)+"</guid><pubDate>"+new Date(d.stamp).toUTCString()+"</pubDate></item>";
  });
  return '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Documents de démonstration</title><link>'+escape(cfg.share.href)+'</link><description>Flux de test documentaire MonApp, sans donnée réelle.</description><language>fr</language>'+entries.join("\n")+"</channel></rss>\n"
 }
-function downloadTestRss(){
+function downloadTestRss(documents=demoDocuments){
  const el=$("rss-status");el.className="status";
  try{
   const cfg=parseShare($("share").value);
-  const blob=new Blob([buildTestRss(cfg)],{type:"application/rss+xml;charset=utf-8"});
+  const blob=new Blob([buildTestRss(cfg,documents)],{type:"application/rss+xml;charset=utf-8"});
   const url=URL.createObjectURL(blob),a=document.createElement("a");
   a.href=url;a.download=RSS_NAME;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
   el.textContent="Flux RSS de test préparé. Dépose-le dans le dossier fictif et partage ce fichier en lecture seule. Aucun envoi depuis le laboratoire."
  }catch(e){el.className="status error";el.textContent=e.message}
 }
-$("download-rss").addEventListener("click",downloadTestRss);
+$("download-rss").addEventListener("click",()=>downloadTestRss());
+$("download-fourth").addEventListener("click",()=>downloadDemo(fourthDocument));
+$("update-rss").addEventListener("click",()=>downloadTestRss([fourthDocument,...demoDocuments]));
 
 $("download-index").addEventListener("click",downloadTestIndex);
 $("read-index").addEventListener("click",readIndex);
